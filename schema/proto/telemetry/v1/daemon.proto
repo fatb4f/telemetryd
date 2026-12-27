@@ -1,0 +1,117 @@
+syntax = "proto3";
+
+package telemetry.v1;
+
+// Compositor-agnostic local/mTLS control and observation API for telemetryd.
+// Built with tonic 0.13.1 + prost 0.13.5 + tonic-build (zero compositor crates).
+service TelemetryDaemon {
+  rpc GetHealth(HealthRequest) returns (HealthResponse);
+  rpc GetHostSnapshot(HostSnapshotRequest) returns (HostSnapshotResponse);
+  rpc GetAgyStatus(AgyStatusRequest) returns (AgyStatusResponse);
+  rpc WatchAgyEvents(WatchAgyRequest) returns (stream AgyEvent);
+  rpc TriggerCheck(TriggerCheckRequest) returns (TriggerCheckResponse);
+}
+
+message HealthRequest {}
+
+message HealthResponse {
+  bool ok = 1;
+  string schema_version = 2;
+  string host_profile = 3;
+  uint64 uptime_seconds = 4;
+  repeated string active_collectors = 5;
+  uint64 otlp_dropped_samples = 6;
+  uint64 redaction_blocks = 7;
+}
+
+message HostSnapshotRequest {
+  bool include_top_processes = 1;
+  uint32 top_n = 2;
+  bool include_mounts = 3;
+  bool include_kvm_vms = 4;
+}
+
+message ProcessSummary {
+  uint32 pid = 1;
+  string comm = 2;
+  uint64 rss_bytes = 3;
+  double cpu_percent = 4;
+}
+
+message MountSummary {
+  string mount_point = 1;
+  string fs_type = 2;
+  uint64 total_bytes = 3;
+  uint64 avail_bytes = 4;
+}
+
+message KvmVmSummary {
+  string name = 1;
+  string qmp_status = 2;
+  uint32 vcpus = 3;
+  uint64 rss_bytes = 4;
+}
+
+message HostSnapshotResponse {
+  int64 observed_unix_ms = 1;
+  string host_profile = 2;
+  double load_avg_1m = 3;
+  uint64 mem_total_bytes = 4;
+  uint64 mem_available_bytes = 5;
+  repeated ProcessSummary top_processes = 6;
+  repeated MountSummary mounts = 7;
+  repeated KvmVmSummary kvm_vms = 8;
+}
+
+message AgyStatusRequest {}
+
+message AgyDriftItem {
+  string key = 1;
+  string category = 2; // missing_file | missing_key | value_mismatch
+}
+
+message AgySessionSummary {
+  string conversation_id = 1;
+  string surface = 2; // cli | desktop
+  string state = 3;   // idle | running | stalled | drifted
+  string prompt_digest = 4; // SHA-256 hex digest only; never raw prompt
+  int64 last_step_unix_ms = 5;
+  uint32 pid = 6;
+  uint64 rss_bytes = 7;
+}
+
+message AgyStatusResponse {
+  int64 observed_unix_ms = 1;
+  string overall_state = 2; // idle | running | stalled | drifted
+  repeated AgySessionSummary sessions = 3;
+  repeated AgyDriftItem settings_drift = 4;
+  uint64 redaction_blocks = 5;
+}
+
+message WatchAgyRequest {
+  bool include_step_updates = 1;
+  bool include_settings_drift = 2;
+  bool include_hook_evaluations = 3;
+}
+
+message AgyEvent {
+  int64 observed_unix_ms = 1;
+  string kind = 2; // step_update | settings_drift | hook_evaluation | redaction_block
+  string surface = 3;
+  string conversation_id = 4;
+  string summary = 5; // redacted, bounded metadata only
+}
+
+message TriggerCheckRequest {
+  // Allowlisted probe IDs only (never raw shell commands).
+  // Supported: "settings_drift", "otlp_flush", "live_check_ping"
+  string probe_id = 1;
+  uint32 timeout_ms = 2;
+}
+
+message TriggerCheckResponse {
+  bool ok = 1;
+  string probe_id = 2;
+  string detail = 3;
+  int64 elapsed_ms = 4;
+}

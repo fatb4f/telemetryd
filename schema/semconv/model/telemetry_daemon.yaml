@@ -1,0 +1,138 @@
+# semconv/model/telemetry_daemon.yaml
+# Weaver V2 (definition/2) semantic conventions for telemetryd + live agy monitoring.
+# Compiled via: cargo +nightly -Zscript scripts/weaver_resolve_and_check.rs
+file_format: definition/2
+
+attributes:
+  - key: host.profile
+    type:
+      members:
+        - id: cx34
+          value: cx34
+          brief: Chromebook CX34 running Arch Linux + coreboot.
+          stability: development
+        - id: pixel
+          value: pixel
+          brief: Rooted GrapheneOS Pixel host.
+          stability: development
+        - id: kvm
+          value: kvm
+          brief: KVM virtualization host (QMP Unix sockets + debugfs).
+          stability: development
+        - id: gpu
+          value: gpu
+          brief: GPU workstation/compute host.
+          stability: development
+    brief: Closed host hardware/OS profile for telemetryd.
+    stability: development
+    examples: ["cx34", "pixel", "kvm", "gpu"]
+
+  - key: host.compositor
+    type:
+      members:
+        - id: none
+          value: none
+          brief: Headless host or Android surface without desktop compositor.
+          stability: development
+        - id: hyprland
+          value: hyprland
+          brief: Hyprland Wayland compositor.
+          stability: development
+        - id: pinnacle
+          value: pinnacle
+          brief: Pinnacle Wayland compositor.
+          stability: development
+        - id: generic
+          value: generic
+          brief: Other Wayland or X11 compositor.
+          stability: development
+    brief: Optional neutral compositor label (never required for daemon operation).
+    stability: development
+    examples: ["none", "hyprland", "pinnacle"]
+
+  - key: agy.monitor.state
+    type:
+      members:
+        - id: idle
+          value: idle
+          brief: No active agy session detected.
+          stability: development
+        - id: running
+          value: running
+          brief: Active agy session advancing within heartbeat threshold.
+          stability: development
+        - id: stalled
+          value: stalled
+          brief: Active agy process detected with no recent step_update heartbeat.
+          stability: development
+        - id: drifted
+          value: drifted
+          brief: Live agy settings.json drifted from dotfiles CUE contract.
+          stability: development
+    brief: Bounded operational state of monitored agy runtime.
+    stability: development
+    examples: ["idle", "running", "stalled", "drifted"]
+
+  - key: agy.drift.category
+    type:
+      members:
+        - id: missing_file
+          value: missing_file
+          brief: Live ~/.gemini/antigravity-cli/settings.json is absent.
+          stability: development
+        - id: missing_key
+          value: missing_key
+          brief: Required managed key missing from live settings.json.
+          stability: development
+        - id: value_mismatch
+          value: value_mismatch
+          brief: Managed key value differs from CUE-projected desired value.
+          stability: development
+    brief: Bounded category of agy live settings drift.
+    stability: development
+    examples: ["missing_key", "value_mismatch"]
+
+metrics:
+  - name: agy.session.active
+    instrument: updowncounter
+    unit: "{session}"
+    stability: development
+    brief: Count of active agy sessions grouped by surface and bounded monitor state.
+    attributes:
+      - ref: agy.surface
+        requirement_level: required
+      - ref: agy.monitor.state
+        requirement_level: required
+
+  - name: agy.settings.drift.count
+    instrument: gauge
+    unit: "{key}"
+    stability: development
+    brief: Number of drifted managed keys in live agy settings.json (excluding trustedWorkspaces).
+    attributes:
+      - ref: host.profile
+        requirement_level: required
+      - ref: agy.drift.category
+        requirement_level: required
+
+  - name: agy.redaction.blocks
+    instrument: counter
+    unit: "{event}"
+    stability: development
+    brief: Count of telemetry payloads blocked/stripped by the pre-export redaction interlock.
+    attributes:
+      - ref: agy.surface
+        requirement_level: required
+
+  - name: agy.hook.evaluations
+    instrument: counter
+    unit: "{evaluation}"
+    stability: development
+    brief: Bounded hook evaluation counter observed by telemetryd (zero conversationId/path/PR labels).
+    attributes:
+      - ref: host.hooks.gate
+        requirement_level: required
+      - ref: host.hooks.event
+        requirement_level: required
+      - ref: host.hooks.decision
+        requirement_level: required

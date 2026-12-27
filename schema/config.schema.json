@@ -1,0 +1,225 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/fatb4f/telemetryd/schemas/config/v1.json",
+  "title": "TelemetryDaemonConfig",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schemaVersion",
+    "schemaUrl",
+    "hostProfile",
+    "compositor",
+    "collectors",
+    "transport",
+    "otlp",
+    "agyMonitor"
+  ],
+  "properties": {
+    "schemaVersion": {
+      "type": "string",
+      "const": "dotfiles.telemetry.daemon/v1"
+    },
+    "schemaUrl": {
+      "type": "string",
+      "pattern": "^https://.+"
+    },
+    "hostProfile": {
+      "type": "string",
+      "enum": [
+        "cx34",
+        "pixel",
+        "kvm",
+        "gpu"
+      ]
+    },
+    "compositor": {
+      "type": "string",
+      "enum": [
+        "none",
+        "hyprland",
+        "pinnacle",
+        "generic"
+      ]
+    },
+    "collectors": {
+      "type": "array",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "enum": [
+          "base",
+          "power_thermal",
+          "android",
+          "kvm",
+          "gpu",
+          "agy_live"
+        ]
+      }
+    },
+    "transport": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "grpcBind"
+      ],
+      "properties": {
+        "grpcBind": {
+          "type": "string",
+          "pattern": "^(unix:///.+|127\\.0\\.0\\.1:[0-9]+|https://.+)$"
+        },
+        "socketMode": {
+          "type": "string",
+          "pattern": "^0[67][04]0$"
+        },
+        "tls": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": [
+            "caCertPath",
+            "serverCertPath",
+            "serverKeyPath",
+            "requireClientCert"
+          ],
+          "properties": {
+            "caCertPath": {
+              "type": "string",
+              "minLength": 1
+            },
+            "serverCertPath": {
+              "type": "string",
+              "minLength": 1
+            },
+            "serverKeyPath": {
+              "type": "string",
+              "minLength": 1
+            },
+            "requireClientCert": {
+              "type": "boolean"
+            }
+          }
+        }
+      }
+    },
+    "otlp": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "endpoint",
+        "protocol",
+        "flushIntervalMs",
+        "maxQueueSamples",
+        "dropPolicy",
+        "redactionEnabled",
+        "redactedKeys",
+        "allowLoopbackLiveCheck"
+      ],
+      "properties": {
+        "endpoint": {
+          "type": "string",
+          "pattern": "^https?://.+"
+        },
+        "protocol": {
+          "type": "string",
+          "enum": [
+            "grpc",
+            "http_proto"
+          ]
+        },
+        "flushIntervalMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 60000
+        },
+        "maxQueueSamples": {
+          "type": "integer",
+          "minimum": 64,
+          "maximum": 8192
+        },
+        "dropPolicy": {
+          "type": "string",
+          "const": "drop_oldest"
+        },
+        "redactionEnabled": {
+          "type": "boolean"
+        },
+        "redactedKeys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "allowLoopbackLiveCheck": {
+          "type": "boolean"
+        }
+      }
+    },
+    "agyMonitor": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "enabled",
+        "surfaces",
+        "settingsLivePath",
+        "runtimeMutatedKeys",
+        "processMatchNames",
+        "pollIntervalMs",
+        "settingsDriftCheck",
+        "captureRawPrompts"
+      ],
+      "properties": {
+        "enabled": {
+          "type": "boolean"
+        },
+        "surfaces": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "cli",
+              "desktop"
+            ]
+          }
+        },
+        "settingsLivePath": {
+          "type": "string",
+          "pattern": "^/.+/settings\\.json$"
+        },
+        "runtimeMutatedKeys": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "hooksLogPath": {
+          "type": "string",
+          "pattern": "^/.+"
+        },
+        "streamNdjsonSock": {
+          "type": "string",
+          "pattern": "^unix:///.+"
+        },
+        "processMatchNames": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "pollIntervalMs": {
+          "type": "integer",
+          "minimum": 1000,
+          "maximum": 30000
+        },
+        "settingsDriftCheck": {
+          "type": "boolean"
+        },
+        "captureRawPrompts": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}
